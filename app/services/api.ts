@@ -217,6 +217,23 @@ interface InviteCreateResponse {
 	expiresAt: string;
 }
 
+/** Server calendar connection (AVE-207). Never carries tokens. */
+export type CalendarProvider = "google" | "microsoft";
+export interface CalendarStatus {
+	connection: { provider: CalendarProvider; accountEmail: string | null; connectedAt: string } | null;
+	available: Record<CalendarProvider, boolean>;
+}
+export interface CalendarEventRequest {
+	title: string;
+	start: string;
+	end: string;
+	allDay: boolean;
+	timeZone?: string;
+	location?: string;
+	description?: string;
+	recurrence?: string;
+}
+
 // ---------- API client ----------
 
 const api = {
@@ -253,6 +270,19 @@ const api = {
 		post<{ ok: boolean; revoked: number }>("/api/v1/me/sessions/revoke-others"),
 	/** The caller's security events of the last 30 days, newest first (AVE-151). */
 	getSecurityActivity: () => get<SecurityActivityResponse>("/api/v1/me/security-activity"),
+
+	// Connected calendar (AVE-207)
+	getCalendar: () => get<CalendarStatus>("/api/v1/calendar"),
+	/** The provider's consent page; the browser goes there and comes back to Settings → Calendars. */
+	connectCalendar: (provider: CalendarProvider) => post<{ url: string }>("/api/v1/calendar/connect", { provider }),
+	disconnectCalendar: () => del<{ ok: boolean; removed: boolean }>("/api/v1/calendar"),
+	calendarFreeBusy: (range: { start: string; end: string }, opts?: RequestOptions) =>
+		post<{ busy: { start: string; end: string }[] }>("/api/v1/calendar/free-busy", range, opts),
+	addCalendarEvent: (event: CalendarEventRequest) =>
+		post<{ ok: boolean; provider: CalendarProvider; event: { id: string | null; htmlLink: string | null } }>(
+			"/api/v1/calendar/events",
+			event,
+		),
 
 	// Connected apps (MCP OAuth grants)
 	listMcpGrants: () => get<McpGrant[]>("/api/v1/me/mcp-grants"),

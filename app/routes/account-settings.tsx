@@ -37,7 +37,9 @@ export default function AccountSettingsRoute() {
 			return;
 		}
 		const sub = isSettingsPageId(page) ? `/${page}` : "";
-		navigate(`/mailbox/${encodeURIComponent(target)}/settings${sub}`, { replace: true });
+		// The query rides along: the calendar OAuth callback reports its result in it (AVE-207).
+		const search = typeof window !== "undefined" ? window.location.search : "";
+		navigate(`/mailbox/${encodeURIComponent(target)}/settings${sub}${search}`, { replace: true });
 	}, [isFetched, meFetched, mailboxes, me?.userId, page, navigate]);
 
 	return (
