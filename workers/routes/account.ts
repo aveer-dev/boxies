@@ -57,6 +57,7 @@ import type { MailboxContext } from "../lib/mailbox";
 import { mailDomainConfig } from "../lib/mail-domain";
 import { listMcpGrants, revokeMcpGrant, revokeUserMcpGrants } from "../mcp/grants";
 import { mcpOAuthApi } from "../mcp/oauth";
+import { revokeCalendarConnection } from "../lib/calendar-connection";
 import { canonicalMailboxId } from "../lib/mailbox-routing";
 import { validatePasswordStrength, verifyPassword } from "../lib/password-auth";
 import type { Env } from "../types";
@@ -291,7 +292,7 @@ async function purgeMailbox(env: Env, db: AuthDb, mailboxId: string): Promise<vo
 
 /**
  * Delete the user: mailboxes they solely own are purged, shared ones just
- * lose them; Apple tokens are revoked; pre-D1 identity records in R2
+ * lose them; Apple tokens and the connected calendar are revoked; pre-D1 identity records in R2
  * (contact/recovery emails, password hash, sign-in links) are deleted;
  * connected apps (MCP OAuth grants) are revoked (AVE-213); sessions,
  * accounts and memberships go with the user row.
@@ -320,6 +321,8 @@ export async function deleteUserAccount(env: Env, userId: string, opts: { reques
 		leftMailboxes.push(mailboxId);
 	}
 	await revokeAppleTokens(env, db, userId);
+	// The connected calendar (AVE-207): revoked at Google before the row goes with the user.
+	await revokeCalendarConnection(env, db, userId);
 	// Before the account rows go: they hold the Apple/Google subs the legacy
 	// sign-in links are keyed by.
 	const socialSubs = await db

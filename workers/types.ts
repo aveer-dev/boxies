@@ -83,5 +83,17 @@ export interface Env extends Cloudflare.Env {
 	APPLE_TEAM_ID?: string;
 	APPLE_SIGNIN_KEY_ID?: string;
 	APPLE_SIGNIN_PRIVATE_KEY?: string;
+	/**
+	 * Server calendar connection (AVE-207, `lib/calendar-connection.ts`).
+	 * CALENDAR_TOKEN_KEY: 32 random bytes, base64 (`openssl rand -base64 32`),
+	 * encrypts stored refresh tokens; never reuse BETTER_AUTH_SECRET. Each
+	 * provider needs its OAuth client id and secret; without them (or the key)
+	 * it isn't offered.
+	 */
+	CALENDAR_TOKEN_KEY?: string;
+	GOOGLE_CALENDAR_CLIENT_ID?: string;
+	GOOGLE_CALENDAR_CLIENT_SECRET?: string;
+	MICROSOFT_CALENDAR_CLIENT_ID?: string;
+	MICROSOFT_CALENDAR_CLIENT_SECRET?: string;
 }
 
