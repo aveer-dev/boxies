@@ -127,12 +127,12 @@ export default function CalendarsSettings() {
 			)}
 			<ConfirmDialog
 				open={confirming}
-				onOpenChange={setConfirming}
+				onCancel={() => setConfirming(false)}
 				title="Disconnect your calendar?"
 				description="Invites go back to adding with Google Calendar or a .ics file. You can connect again any time."
 				confirmLabel="Disconnect"
 				onConfirm={disconnect}
-				pending={busy === "disconnect"}
+				busy={busy === "disconnect"}
 			/>
 		</SettingsSubpage>
 	);

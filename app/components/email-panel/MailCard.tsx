@@ -18,7 +18,12 @@ import {
 	VideoCameraIcon,
 	type Icon,
 } from "@phosphor-icons/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useId, useState } from "react";
+import { calendarProviderLabel, inviteBusyRange, inviteEventRequest, overlappingBusy } from "~/lib/calendar-connection";
+import { useCalendarConnection } from "~/queries/account";
+import { queryKeys } from "~/queries/keys";
+import api, { ApiError } from "~/services/api";
 import {
 	buildIcs,
 	compactInviteTime,
@@ -128,6 +133,57 @@ function downloadIcs(invite: EmailInvite) {
 }
 
 /**
+ * Free/busy and "Add to calendar" through the server-connected calendar
+ * (AVE-207). Renders nothing until a calendar is connected; the Google link
+ * and .ics download stay as the fallback.
+ */
+function ConnectedCalendar({ invite }: { invite: EmailInvite }) {
+	const queryClient = useQueryClient();
+	const { data } = useCalendarConnection();
+	const connection = data?.connection ?? null;
+	const range = connection ? inviteBusyRange(invite) : null;
+	const freeBusy = useQuery({
+		queryKey: queryKeys.account.calendarFreeBusy(range?.start ?? "", range?.end ?? ""),
+		queryFn: ({ signal }) => api.calendarFreeBusy(range!, { signal }),
+		enabled: Boolean(range) && Date.parse(range?.end ?? "") > Date.now(),
+		staleTime: 60_000,
+		retry: false,
+	});
+	const [adding, setAdding] = useState<"idle" | "adding" | "added" | "failed">("idle");
+	if (!connection || !range) return null;
+
+	const add = async () => {
+		const event = inviteEventRequest(invite);
+		if (!event) return;
+		setAdding("adding");
+		try {
+			await api.addCalendarEvent(event);
+			setAdding("added");
+			void queryClient.invalidateQueries({ queryKey: ["account", "calendar", "free-busy"] });
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 409) void queryClient.invalidateQueries({ queryKey: queryKeys.account.calendar });
+			setAdding("failed");
+		}
+	};
+
+	const conflicts = freeBusy.data ? overlappingBusy(range, freeBusy.data.busy).length : null;
+	const label = calendarProviderLabel(connection.provider);
+	return (
+		<>
+			{conflicts !== null && adding !== "added" && (
+				<span className={`text-xs ${conflicts > 0 ? "text-kumo-destructive" : "text-kumo-subtle"}`} aria-live="polite">
+					{conflicts === 0 ? "You're free" : conflicts === 1 ? "Overlaps 1 event" : `Overlaps ${conflicts} events`}
+				</span>
+			)}
+			<button type="button" onClick={add} disabled={adding === "adding" || adding === "added"} className={action}>
+				{adding === "added" ? <CheckIcon size={14} aria-hidden /> : <CalendarPlusIcon size={14} aria-hidden />}
+				{adding === "added" ? `Added to ${label}` : adding === "adding" ? "Adding…" : adding === "failed" ? "Couldn't add. Retry" : `Add to ${label}`}
+			</button>
+		</>
+	);
+}
+
+/**
  * One line (title, short time, chevron) and one row of actions; clicking the
  * line opens the details in place (AVE-176 review: not too full at first glance).
  */
@@ -206,6 +262,7 @@ function InviteCard({ invite, sender }: { invite: EmailInvite; sender: InviteSen
 					{venue.kind === "address" && (
 						<ActionLink href={directionsUrl(venue.address)} icon={NavigationArrowIcon} primary>Directions</ActionLink>
 					)}
+					{google && <ConnectedCalendar invite={invite} />}
 					{google && <ActionLink href={google} icon={CalendarPlusIcon}>Google Calendar</ActionLink>}
 					{google && (
 						<button type="button" onClick={() => downloadIcs(invite)} className={action}>
