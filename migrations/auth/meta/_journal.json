@@ -64,6 +64,13 @@
       "when": 1794680158598,
       "tag": "0008_watch_session",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796036549390,
+      "tag": "0009_calendar_connection",
+      "breakpoints": true
     }
   ]
 }

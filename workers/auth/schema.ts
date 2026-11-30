@@ -149,6 +149,50 @@ export const appleRefreshToken = sqliteTable(
 	(t) => [primaryKey({ columns: [t.userId, t.clientId] })],
 );
 
+/**
+ * A calendar connected on the server (AVE-207): Google Calendar or
+ * Microsoft 365, one per user. Only the refresh token is kept, AES-GCM
+ * encrypted with `CALENDAR_TOKEN_KEY` (`lib/calendar-connection.ts`); access
+ * tokens are minted per request and never stored. Revoked at the provider
+ * and deleted on disconnect and account deletion.
+ */
+export const calendarConnection = sqliteTable("calendar_connection", {
+	userId: text("user_id")
+		.primaryKey()
+		.references(() => user.id, { onDelete: "cascade" }),
+	/** "google" | "microsoft". */
+	provider: text("provider").notNull(),
+	/** The calendar account's address, for display; null when the provider didn't say. */
+	accountEmail: text("account_email"),
+	/** `v1.<iv>.<ciphertext>` (base64url), bound to user id and provider as AAD. */
+	refreshTokenEnc: text("refresh_token_enc").notNull(),
+	/** Space-separated scopes the provider granted. */
+	scopes: text("scopes").notNull(),
+	createdAt: createdAt(),
+	updatedAt: updatedAt(),
+});
+
+/**
+ * Pending calendar OAuth flows (AVE-207): the `state` (stored as its
+ * SHA-256), bound to the session that started it, and the PKCE verifier.
+ * Single use; expire after 10 minutes.
+ */
+export const calendarOAuthState = sqliteTable(
+	"calendar_oauth_state",
+	{
+		stateHash: text("state_hash").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		sessionId: text("session_id").notNull(),
+		provider: text("provider").notNull(),
+		codeVerifier: text("code_verifier").notNull(),
+		expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+		createdAt: createdAt(),
+	},
+	(t) => [index("calendar_oauth_state_user_id_idx").on(t.userId)],
+);
+
 export const verification = sqliteTable(
 	"verification",
 	{
