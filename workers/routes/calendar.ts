@@ -43,9 +43,10 @@ type C = Context<MailboxContext>;
 export const CALENDAR_SETTINGS_PATH = "/settings/calendars";
 
 /** Calendar calls go to the provider with the server's fetch; tests swap it. */
-let calendarFetch: typeof fetch = (...args) => fetch(...args);
+const globalFetch: typeof fetch = (input, init) => fetch(input, init);
+let calendarFetch: typeof fetch = globalFetch;
 export function setCalendarFetchForTesting(impl: typeof fetch | null) {
-	calendarFetch = impl ?? ((...args) => fetch(...args));
+	calendarFetch = impl ?? globalFetch;
 }
 
 function fullPrincipal(c: C): RequestPrincipal | null {

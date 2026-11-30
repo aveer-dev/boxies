@@ -106,7 +106,7 @@ function base64UrlEncode(bytes: Uint8Array): string {
 	return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function base64UrlDecode(value: string): Uint8Array {
+function base64UrlDecode(value: string): Uint8Array<ArrayBuffer> {
 	const b64 = value.replace(/-/g, "+").replace(/_/g, "/");
 	const binary = atob(b64 + "=".repeat((4 - (b64.length % 4)) % 4));
 	const out = new Uint8Array(binary.length);
@@ -131,7 +131,7 @@ export function pkceChallenge(verifier: string): Promise<string> {
 /** The AES-256-GCM key from `CALENDAR_TOKEN_KEY` (32 bytes, base64 or base64url). */
 async function tokenKey(secret: string | undefined): Promise<CryptoKey> {
 	if (!secret?.trim()) throw new Error("CALENDAR_TOKEN_KEY is not set");
-	let raw: Uint8Array;
+	let raw: Uint8Array<ArrayBuffer>;
 	try {
 		raw = base64UrlDecode(secret.trim().replace(/=+$/, ""));
 	} catch {
@@ -141,7 +141,7 @@ async function tokenKey(secret: string | undefined): Promise<CryptoKey> {
 	return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
 }
 
-function tokenAad(userId: string, provider: string): Uint8Array {
+function tokenAad(userId: string, provider: string): Uint8Array<ArrayBuffer> {
 	return new TextEncoder().encode(`calendar:${userId}:${provider}`);
 }
 
