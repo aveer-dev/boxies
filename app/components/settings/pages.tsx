@@ -4,6 +4,7 @@
 
 import {
 	AddressBookIcon,
+	CalendarBlankIcon,
 	ArrowBendUpLeftIcon,
 	DevicesIcon,
 	FunnelSimpleIcon,
@@ -28,6 +29,7 @@ export const SETTINGS_PAGE_IDS = [
 	"sharing",
 	"sign-in",
 	"sessions",
+	"calendars",
 	"delete-account",
 ] as const;
 
@@ -117,6 +119,13 @@ export const SETTINGS_PAGES: Record<SettingsPageId, SettingsPage> = {
 		icon: <DevicesIcon size={18} />,
 		Component: lazy(() => import("./SessionsSettings")),
 	},
+	calendars: {
+		id: "calendars",
+		label: "Calendars",
+		description: "Connect Google Calendar or Microsoft 365 to check invites and add them",
+		icon: <CalendarBlankIcon size={18} />,
+		Component: lazy(() => import("./CalendarsSettings")),
+	},
 	"delete-account": {
 		id: "delete-account",
 		label: "Delete account",
@@ -127,7 +136,7 @@ export const SETTINGS_PAGES: Record<SettingsPageId, SettingsPage> = {
 };
 
 /** Listed under "Your account" in the Settings column (not per mailbox). */
-export const ACCOUNT_PAGES: SettingsPageId[] = ["sign-in", "sessions", "delete-account"];
+export const ACCOUNT_PAGES: SettingsPageId[] = ["sign-in", "sessions", "calendars", "delete-account"];
 
 /** Listed under "Incoming mail" in the Settings column. */
 export const INCOMING_MAIL_PAGES: SettingsPageId[] = [

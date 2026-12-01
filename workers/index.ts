@@ -105,6 +105,7 @@ import { registerAliasRoutes } from "./routes/aliases";
 import { blockSuppressedSend, registerSuppressionRoutes } from "./routes/suppressions";
 import { registerTagRoutes } from "./routes/tags";
 import { registerPileRoutes } from "./routes/piles";
+import { registerCalendarRoutes } from "./routes/calendar";
 import {
 	applyInboundDsn,
 	parseDeliveryStatusReport,
@@ -317,6 +318,7 @@ registerAliasRoutes(app);
 registerSuppressionRoutes(app);
 registerTagRoutes(app);
 registerPileRoutes(app);
+registerCalendarRoutes(app);
 
 // -- Mailboxes ------------------------------------------------------
 

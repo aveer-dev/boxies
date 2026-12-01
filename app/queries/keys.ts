@@ -55,6 +55,8 @@ export const queryKeys = {
 		sessions: ["account", "sessions"] as const,
 		securityActivity: ["account", "security-activity"] as const,
 		mcpGrants: ["account", "mcp-grants"] as const,
+		calendar: ["account", "calendar"] as const,
+		calendarFreeBusy: (start: string, end: string) => ["account", "calendar", "free-busy", start, end] as const,
 		recoveryEmail: ["account", "recovery-email"] as const,
 		passkeys: ["account", "passkeys"] as const,
 	},

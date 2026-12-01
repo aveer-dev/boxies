@@ -26,7 +26,9 @@ export type LimitBucket =
 	| "otp-verify" // PASSWORD_RESET_LIMITER (guess throttle)
 	| "invite" // INVITE_LIMITER
 	| "domain-check" // PUBLIC_LIMITER
-	| "checkout";
+	| "checkout"
+	| "calendar-connect" // PUBLIC_LIMITER (AVE-207)
+	| "calendar-event";
 
 function limiterFor(env: Env, bucket: LimitBucket): RateLimit | undefined {
 	switch (bucket) {
@@ -36,6 +38,8 @@ function limiterFor(env: Env, bucket: LimitBucket): RateLimit | undefined {
 			return env.INVITE_LIMITER;
 		case "domain-check":
 		case "checkout":
+		case "calendar-connect":
+		case "calendar-event":
 			return env.PUBLIC_LIMITER;
 		default:
 			return env.AUTH_LIMITER;

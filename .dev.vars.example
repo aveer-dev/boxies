@@ -18,6 +18,14 @@ APPLE_CLIENT_ID=com.example.AgenticInbox
 # APPLE_TEAM_ID=ABCDE12345
 # APPLE_SIGNIN_KEY_ID=KEYID12345
 # APPLE_SIGNIN_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
+# Server calendar connection (AVE-207): Google Calendar / Microsoft 365 on the web.
+# CALENDAR_TOKEN_KEY encrypts stored refresh tokens: 32 random bytes, `openssl rand -base64 32`.
+# Redirect URIs to register: <APP_BASE_URL>/api/v1/calendar/oauth/{google,microsoft}/callback
+# CALENDAR_TOKEN_KEY=
+# GOOGLE_CALENDAR_CLIENT_ID=
+# GOOGLE_CALENDAR_CLIENT_SECRET=
+# MICROSOFT_CALENDAR_CLIENT_ID=
+# MICROSOFT_CALENDAR_CLIENT_SECRET=
 # Firebase service-account JSON (single line) for FCM HTTP v1 Android push.
 # FCM_SERVICE_ACCOUNT_JSON={"type":"service_account","project_id":"..."}
 

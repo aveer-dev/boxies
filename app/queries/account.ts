@@ -57,3 +57,14 @@ export function useRecoveryEmail() {
 		staleTime: 60_000,
 	});
 }
+
+/** The server-connected calendar (AVE-207) and which providers this deployment offers. */
+export function useCalendarConnection(options?: { enabled?: boolean }) {
+	return useQuery({
+		queryKey: queryKeys.account.calendar,
+		queryFn: () => api.getCalendar(),
+		staleTime: 60_000,
+		retry: 1,
+		enabled: options?.enabled ?? true,
+	});
+}
