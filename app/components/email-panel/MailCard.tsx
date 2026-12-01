@@ -171,7 +171,7 @@ function ConnectedCalendar({ invite }: { invite: EmailInvite }) {
 	return (
 		<>
 			{conflicts !== null && adding !== "added" && (
-				<span className={`text-xs ${conflicts > 0 ? "text-kumo-destructive" : "text-kumo-subtle"}`} aria-live="polite">
+				<span className={`text-xs ${conflicts > 0 ? "text-kumo-danger" : "text-kumo-subtle"}`} aria-live="polite">
 					{conflicts === 0 ? "You're free" : conflicts === 1 ? "Overlaps 1 event" : `Overlaps ${conflicts} events`}
 				</span>
 			)}
