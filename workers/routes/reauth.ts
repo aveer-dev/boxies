@@ -27,7 +27,7 @@ import { authDb } from "../auth/authz";
 import { codeEmail, sendSystemEmail } from "../auth/mail";
 import { consumeOtp, issueOtp } from "../auth/otp";
 import type { RequestPrincipal } from "../auth/principal";
-import { clientIp, isAccountLocked, isRateLimited, recordPasswordFailure, TOO_MANY } from "../auth/rate-limit";
+import { clientIp, isAccountLockedFor, isRateLimited, recordPasswordFailure, TOO_MANY } from "../auth/rate-limit";
 import {
 	REAUTH_MAX_AGE_MS,
 	reauthEmailTarget,
@@ -159,7 +159,9 @@ export function registerReauthRoutes(app: App) {
 
 		if (body.method === "password") {
 			if (await signInThrottled(c, principal)) return c.json(TOO_MANY, 429);
-			if (await isAccountLocked(c.env, user.email)) return c.json(TOO_MANY, 429);
+			if (await isAccountLockedFor(c.env, user.email, { ip: clientIp(c.req.raw.headers), userId: user.id })) {
+				return c.json(TOO_MANY, 429);
+			}
 			const credential = await db
 				.select({ password: schema.account.password })
 				.from(schema.account)

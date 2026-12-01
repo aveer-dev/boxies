@@ -30,7 +30,7 @@ import { deleteMailboxRows, pruneDeviceTokensToMembership } from "../auth/mailbo
 import { consumeCheckoutExchangeCode } from "../auth/checkout-exchange";
 import { consumeLinkToken, consumeOtp, issueLinkToken, issueOtp, revokeLinkTokens } from "../auth/otp";
 import { userKey, type RequestPrincipal } from "../auth/principal";
-import { clientIp, isAccountLocked, isRateLimited, recordPasswordFailure, TOO_MANY } from "../auth/rate-limit";
+import { clientIp, isAccountLockedFor, isRateLimited, recordPasswordFailure, TOO_MANY } from "../auth/rate-limit";
 import { isReauthFresh, reauthGate, recordReauth } from "../auth/reauth";
 import { securityNoticeRecipients, sendSecurityNotice, type SecurityChange } from "../auth/security-notice";
 import { listSecurityActivity, requestDevice } from "../auth/security-activity";
@@ -452,7 +452,7 @@ export function registerAccountRoutes(app: App) {
 		if (!parsed.success) return c.json({ error: "Email and password are required" }, 400);
 		if (await isRateLimited(c.env, "sign-in", clientIp(c.req.raw.headers))) return c.json(TOO_MANY, 429);
 		const email = loginEmail(parsed.data.email);
-		if (await isAccountLocked(c.env, email)) return c.json(TOO_MANY, 429);
+		if (await isAccountLockedFor(c.env, email, { ip: clientIp(c.req.raw.headers) })) return c.json(TOO_MANY, 429);
 		try {
 			const result = await passwordSignIn(c.env, c.req.raw.headers, email, parsed.data.password);
 			if (!result) return c.json({ error: "Invalid email or password" }, 401);
@@ -1038,7 +1038,11 @@ export function registerAccountRoutes(app: App) {
 			.safeParse(await c.req.json().catch(() => ({})));
 		if (!parsed.success) return c.json({ error: "currentPassword and newPassword are required" }, 400);
 		if (await isRateLimited(c.env, "sign-in", principal.userId)) return c.json(TOO_MANY, 429);
-		if (await isAccountLocked(c.env, principal.email)) return c.json(TOO_MANY, 429);
+		if (
+			await isAccountLockedFor(c.env, principal.email, { ip: clientIp(c.req.raw.headers), userId: principal.userId })
+		) {
+			return c.json(TOO_MANY, 429);
+		}
 		const db = authDb(c.env.AUTH_DB);
 		// The current password is the re-auth proof on its own, unless 2FA is
 		// on: then the session must be fresh (password + code at /me/reauth).
