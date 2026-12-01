@@ -22,8 +22,9 @@
  * don't keep cookies use `/api/v1/auth/two-factor/verify` instead.
  *
  * Every route that checks a password also counts wrong ones per account
- * (`isAccountLocked` / `recordPasswordFailure`): the login in the body for
- * email sign-in, the signed-in user's email for the rest.
+ * (`isAccountLockedFor` / `recordPasswordFailure`): the login in the body for
+ * email sign-in, the signed-in user's email for the rest. The lock only
+ * applies to networks the account hasn't signed in from (AVE-223).
  *
  * Routes that change how the account is signed in to (adding or removing a
  * passkey, linking or unlinking Apple/Google, changing the password) need a
@@ -44,7 +45,7 @@
 import { eq } from "drizzle-orm";
 import { getAuth, AUTH_BASE_PATH } from "../auth";
 import { principalFromHeaders } from "../auth/principal";
-import { clientIp, isAccountLocked, isRateLimited, recordPasswordFailure, TOO_MANY } from "../auth/rate-limit";
+import { clientIp, isAccountLockedFor, isRateLimited, recordPasswordFailure, TOO_MANY } from "../auth/rate-limit";
 import { reauthGate } from "../auth/reauth";
 import { authDb } from "../auth/authz";
 import * as schema from "../auth/schema";
@@ -185,7 +186,15 @@ export async function handleBetterAuthRequest(
 		const body = (await request.clone().json().catch(() => null)) as { email?: unknown } | null;
 		if (typeof body?.email === "string" && body.email.trim()) accountEmail = body.email;
 	}
-	if (accountEmail && (await isAccountLocked(env, accountEmail))) return json(TOO_MANY, 429);
+	if (
+		accountEmail &&
+		(await isAccountLockedFor(env, accountEmail, {
+			ip: clientIp(request.headers),
+			userId: rule.password === "session" ? userId : null,
+		}))
+	) {
+		return json(TOO_MANY, 429);
+	}
 
 	const noticeBody = rule.notice
 		? ((await request.clone().json().catch(() => null)) as Record<string, unknown> | null)

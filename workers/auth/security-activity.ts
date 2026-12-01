@@ -230,6 +230,47 @@ export async function classifySignIn(
 	return { newDevice: !isKnownDevice(opts.current, seen), firstSignIn: false };
 }
 
+/**
+ * True when `userId` signed in successfully from `ip`'s network prefix (IPv4
+ * /24, IPv6 /48) in the last 90 days: a recorded sign-in, or a full app
+ * session (not an extension/AutoFill/watch token) created from it. Used by
+ * the per-account password lock (`auth/rate-limit.ts`), which only applies to
+ * networks the account hasn't been seen on. Device and country play no part.
+ */
+export async function hasSignedInFromNetwork(
+	db: AuthDb,
+	opts: { userId: string; ip: string | null | undefined; now?: number },
+): Promise<boolean> {
+	const prefix = ipPrefix(opts.ip);
+	if (!prefix) return false;
+	const since = new Date((opts.now ?? Date.now()) - DEVICE_HISTORY_MS);
+	const event = await db
+		.select({ id: schema.securityEvent.id })
+		.from(schema.securityEvent)
+		.where(
+			and(
+				eq(schema.securityEvent.userId, opts.userId),
+				eq(schema.securityEvent.kind, "sign_in"),
+				eq(schema.securityEvent.ipPrefix, prefix),
+				gte(schema.securityEvent.createdAt, since),
+			),
+		)
+		.get();
+	if (event) return true;
+	const sessions = await db
+		.select({ ipAddress: schema.session.ipAddress })
+		.from(schema.session)
+		.where(
+			and(
+				eq(schema.session.userId, opts.userId),
+				isNull(schema.session.scope),
+				gte(schema.session.createdAt, since),
+			),
+		)
+		.all();
+	return sessions.some((s) => ipPrefix(s.ipAddress) === prefix);
+}
+
 // ── Recording and listing ────────────────────────────────────────
 
 export async function recordSecurityEvent(

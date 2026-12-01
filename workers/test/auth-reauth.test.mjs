@@ -435,6 +435,25 @@ let backupCodes;
 	assert.equal(locked.status, 429, "locked like sign-in, even with the right password");
 }
 
+// ── …but not from a network the account signed in on (AVE-223) ──
+{
+	const dora = await addUser(db, { id: "dora", email: "dora@inboxies.email", password: "dora password 123" });
+	const s = await signIn(env, dora, { headers: new Headers({ "cf-connecting-ip": "203.0.113.40" }) });
+	await age(s.sessionId, 10 * MIN);
+	const from = (ip, password) =>
+		authedRequest(env, {
+			method: "POST",
+			path: "/api/v1/me/reauth",
+			token: s.token,
+			body: { method: "password", password },
+			headers: { "cf-connecting-ip": ip },
+		});
+	for (let i = 0; i < ACCOUNT_FAILURE_LIMIT; i++) await from(`198.51.${i}.9`, `wrong ${i}`);
+	assert.equal((await from("198.51.99.9", "dora password 123")).status, 429, "unseen network: locked");
+	const ok = await from("203.0.113.41", "dora password 123");
+	assert.equal(ok.status, 200, "seen network: the right password re-auths");
+}
+
 // ── Deleting the account: fresh session, notice to the recovery email ──
 {
 	const { token } = await signIn(env, ada);
